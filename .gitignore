@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.exe
+*.o
+build/
+Debug/
+Release/
+*.elf
+*.map
+*.list
+.settings/
+*.zip
