@@ -17,12 +17,13 @@ def derivative(q, w, torque, inertia, inertia_inv):
 
 
 
-def step_rk4(q, w, torque, inertia, dt):
+def step_rk4(q, w, torque, inertia, dt, inertia_inv=None):
     """Advance the state by dt seconds with a 4th-order Runge-Kutta step.
 
     The torque is held constant during the step.
     """
-    inertia_inv = np.linalg.inv(inertia)
+    if inertia_inv is None:
+        inertia_inv = np.linalg.inv(inertia)
 
     k1q, k1w = derivative(q, w, torque, inertia, inertia_inv)
     k2q, k2w = derivative(q + 0.5 * dt * k1q, w + 0.5 * dt * k1w, torque, inertia, inertia_inv)
