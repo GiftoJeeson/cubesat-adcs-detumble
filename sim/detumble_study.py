@@ -34,7 +34,7 @@ if __name__ == "__main__":
 
             times_min.append(settled_s / 60.0)
         print(f"{seed:4d}  {phase_deg:8.0f} deg  {text:>18}  {result['rate_dps'][-1]:6.2f} deg/s")
-        ax.semilogy(result["t"] / 60.0, result["rate_dps"], label=f"seed {seed}")
+        ax.semilogy(result["t"] / 60.0, result["rate_dps"], label=f"seed {seed}")0
 
     ax.axhline(THRESHOLD_DPS, color="black", linestyle="--")
     ax.axvline(LIMIT_MIN, color="red", linestyle="--")

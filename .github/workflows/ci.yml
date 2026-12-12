@@ -18,3 +18,7 @@ jobs:
         run: pip install numpy
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Build and run C tests
+        run: |
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/bdot.c tests/test_bdot.c -o tests/test_bdot -lm
+          ./tests/test_bdot
