@@ -16,7 +16,9 @@ jobs:
       - name: Install dependencies
 
         run: pip install numpy
-      - name: Run unit tests
+      - name: Build the C controller wrapper
+        run: gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/bdot.c sim/bdot_host.c -o sim/bdot_host.exe
+      - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
       - name: Build and run C tests
         run: |

@@ -26,7 +26,7 @@ def random_start(seed, spin_dps=5.0):
 
 
 def run_detumble(q0, w0_dps, phase_deg=0.0, duration_s=1800.0, settle_substeps=1,
-                 gain=3e4, seed=1, log_every_s=10.0):
+                 gain=3e4, seed=1, log_every_s=10.0, controller=None):
     """Closed-loop detumbling simulation. Returns a dictionary of logged arrays.
 
     settle_substeps is how many 20 ms steps at the start of each frame the coils
@@ -34,7 +34,8 @@ def run_detumble(q0, w0_dps, phase_deg=0.0, duration_s=1800.0, settle_substeps=1
     """
     orbit = CircularOrbit(altitude_m=500e3, inclination_deg=51.6, phase_deg=phase_deg)
     magnetometer = Magnetometer(seed=seed)
-    controller = BdotController(gain=gain)
+    if controller is None:
+        controller = BdotController(gain=gain)
 
     q = np.array(q0, dtype=float)
     w = np.radians(np.array(w0_dps, dtype=float))
