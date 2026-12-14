@@ -1,0 +1,10 @@
+# Renode script: ADCS firmware on an emulated STM32F4 Discovery.
+# USART2 is made available as a TCP socket on port 3456.
+$bin?=$ORIGIN/../cubesat_adcs/Debug/cubesat_adcs.elf
+
+mach create "adcs"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
+emulation CreateServerSocketTerminal 3456 "term" false
+connector Connect sysbus.usart2 term
+sysbus LoadELF $bin
+start
