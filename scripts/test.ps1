@@ -9,4 +9,10 @@ gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/bdot.c tests/test_bdot
 if ($LASTEXITCODE -ne 0) { Write-Host "BUILD FAILED: test_bdot"; exit 1 }
 
 .\tests\test_bdot.exe
+if ($LASTEXITCODE -ne 0) { exit 1 }
+
+gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/adcs_link.c tests/test_adcs_link.c -o tests/test_adcs_link.exe
+if ($LASTEXITCODE -ne 0) { Write-Host "BUILD FAILED: test_adcs_link"; exit 1 }
+
+.\tests\test_adcs_link.exe
 exit $LASTEXITCODE

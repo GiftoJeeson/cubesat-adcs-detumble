@@ -24,3 +24,5 @@ jobs:
         run: |
           gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/bdot.c tests/test_bdot.c -o tests/test_bdot -lm
           ./tests/test_bdot
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/adcs_link.c tests/test_adcs_link.c -o tests/test_adcs_link
+          ./tests/test_adcs_link
