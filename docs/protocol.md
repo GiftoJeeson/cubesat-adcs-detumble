@@ -22,6 +22,13 @@ All multi-byte numbers are big-endian (most significant byte first). Floats are 
 
 The plant sends a sensor frame with sequence n. The firmware answers with a command frame that carries the same n.
 
+## Firmware timing
+
+- The firmware runs a control task every 100 ms (`vTaskDelayUntil`, 1 ms tick). In each frame it answers the newest sensor frame that has not been answered yet, with the same sequence number. If no new sensor frame arrived, it sends nothing.
+- If the last sensor frame is older than 500 ms, it sends a zero command with status 2 and the last sequence number in every frame until a new sensor frame arrives, and restarts the controller (ADCS-04).
+- Overrun: a frame whose wake-up time had already passed when the task finished the previous frame. The counter saturates at 65535.
+- Jitter: the absolute difference in milliseconds between the planned and the actual wake-up time, as measured by the tick counter. The telemetry field holds the maximum since start, saturating at 65535.
+
 ## Receiver rules
 
 - Ignore bytes until the sync byte.

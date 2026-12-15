@@ -11,6 +11,10 @@
 | ADCS-07 | Interface frames shall carry a sequence number and a CRC-16, and frames with a bad CRC shall be rejected. |
 
 
+## Verification status
+
+- ADCS-06 and ADCS-07: exercised in Renode (emulated STM32F407) with `sim/firmware_loop_test.py`. See the README section "Firmware in Renode". Not tested on hardware.
+
 ## Revision history
 
 - ADCS-05 changed from 30 minutes to 90 minutes. The first value came from a single simulation run. An eight-case study showed settling times from 27 to 79 minutes (worst case 79.0 min).

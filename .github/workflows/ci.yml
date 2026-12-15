@@ -26,3 +26,5 @@ jobs:
           ./tests/test_bdot
           gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/adcs_link.c tests/test_adcs_link.c -o tests/test_adcs_link
           ./tests/test_adcs_link
+          gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -Icore core/bdot.c core/adcs_link.c core/adcs_app.c tests/test_adcs_app.c -o tests/test_adcs_app -lm
+          ./tests/test_adcs_app

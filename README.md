@@ -4,7 +4,7 @@
 
 A B-dot magnetic detumbling controller for a small satellite, written as portable C and verified against a Python attitude simulator. The simulator models the orbit, Earth's magnetic field, a noisy magnetometer, a magnetorquer coil and the satellite's rigid-body motion, and the controller is tested in closed loop from random starting conditions.
 
-> **Status: work in progress, simulation only.** There is no hardware. The STM32 / FreeRTOS port that runs a 100 ms control frame in the Renode emulator is the next step (see [Roadmap](#roadmap)). All physical values are illustrative assumptions (see [Limitations](#limitations)).
+> **Status: work in progress, simulation and emulation only.** There is no hardware. The controller runs as a 100 ms FreeRTOS task on an emulated STM32F407 in Renode, connected to a Python plant over a UART socket (see [Firmware in Renode](#firmware-in-renode)). All physical values are illustrative assumptions (see [Limitations](#limitations)).
 
 ## Highlights
 
@@ -70,17 +70,29 @@ Eight starting conditions, each with a spin of 5 deg/s about a random axis, rand
 
 `sim/compare_c_python.py` runs the eight cases twice, once with the Python controller and once with the C controller (as a separate program exchanging samples over a pipe), for 90 simulated minutes. The settling times are identical and the largest spin-rate difference over the whole history stays below the 0.01 deg/s limit.
 
+### Firmware in Renode
+
+The firmware (`stm32/`) runs on an emulated STM32F407 in Renode. USART2 is bridged to a TCP socket, and `sim/firmware_loop_test.py` plays the plant: it sends one magnetometer frame, waits for the matching command frame, and compares the dipole with the Python reference. The firmware receives bytes in the USART2 interrupt, parses frames with `core/adcs_link.c`, and a control task running every 100 ms (`vTaskDelayUntil`) calls `core/bdot.c` through `core/adcs_app.c`. Each command frame carries the overrun count and the maximum wake-up jitter.
+
+| Run | Result |
+|-----|--------|
+| Normal build, 1000 frames | 1000 of 1000 replies matched in sequence and dipole (within 1e-4 A m^2 of the Python reference), overruns 0, max jitter 0 ms |
+| Stress build (every 20th frame delayed by 150 ms), 200 frames | all replies matched, overruns 17, max jitter 50 ms |
+| Garbage bytes and a bad-CRC frame before every 50th frame | ignored, replies unaffected |
+
+Jitter and overruns are measured in Renode's emulated time against the 1 ms FreeRTOS tick, so they show scheduling behaviour in the emulator, not on a real chip. The 0 ms in the normal run is expected with no competing load. The stress build exists to show that the counters respond. In one earlier 200-frame run the check failed at frame 1 after a round trip of about 1.2 s (wall clock). The likely cause is a link stall that let the 500 ms data-age limit expire, but this was not confirmed. The test now restarts its reference after such a stall and prints it.
+
 ## Requirements and verification
 
 | ID | Requirement (short form) | Verified by | Status |
 |----|--------------------------|-------------|--------|
-| ADCS-01 | One control run per 100 ms frame | Frame structure in the simulation loop | Simulated only |
+| ADCS-01 | One control run per 100 ms frame | Simulation loop, and a 100 ms `vTaskDelayUntil` task in Renode (0 overruns in 1000 frames) | Simulated and emulated |
 | ADCS-02 | Coils off, settle, then measure, command for the rest of the frame | Simulation, plus a comparison with reading while the coil is on | Simulated only |
 | ADCS-03 | Dipole never above 0.05 A m^2 per axis | Unit tests in Python and C | Verified |
 | ADCS-04 | Zero command for stale, implausible or NaN data | Unit tests in Python and C | Verified |
 | ADCS-05 | From 5 deg/s to below 0.5 deg/s within 90 min | Eight-case closed-loop study (worst case 79.0 min) | Met in simulation |
-| ADCS-06 | Count frame overruns, report maximum jitter | Not started (needs the firmware) | Open |
-| ADCS-07 | Interface frames with sequence number and CRC-16 | Not started (needs the firmware) | Open |
+| ADCS-06 | Count frame overruns, report maximum jitter | Counters in the command frame, read by `sim/firmware_loop_test.py` in Renode; stress build gives 17 overruns and 50 ms jitter | Met in emulation |
+| ADCS-07 | Interface frames with sequence number and CRC-16 | C and Python parsers cross-checked on shared vectors; bad-CRC frames ignored by the firmware in Renode | Met in emulation |
 
 Full text: [docs/requirements.md](docs/requirements.md). Assumptions: [docs/parameters.md](docs/parameters.md). Open design questions: [docs/open-questions.md](docs/open-questions.md).
 
@@ -121,11 +133,12 @@ To regenerate the golden vectors from the Python reference: `python sim/make_bdo
 - The controller gain and filter were chosen by hand and are not optimised. In one test a larger gain was worse, because noise in the derivative dominates.
 - The 20 ms quiet window is an assumption, and it lowers the average torque by about 20 %.
 - The magnetometer model has random noise only: no bias, scale error, misalignment or calibration. The coil model is first order. There is no sun, eclipse, drag, residual magnetism or other disturbance torque.
-- Software-in-the-loop only: the C code runs on a PC, not on a microcontroller. Timing is not tested.
+- The firmware has run only in the Renode emulator, never on a microcontroller. Jitter is measured in emulated time and says little about real hardware.
+- The firmware answers once per received sample and sends the dipole at the end of the frame. The 20 ms coil-off window (ADCS-02) is not part of the UART protocol and is not yet implemented in the firmware.
 
 ## Roadmap
 
-- Run the controller as a **100 ms periodic FreeRTOS task on an emulated STM32F407** in Renode, with the Python plant connected through a UART socket, and measure frame jitter and overruns (ADCS-06, ADCS-07).
+- Move the Python plant from lock-step to a timed, closed-loop run against the firmware, including the coil-off window (ADCS-02).
 - Connect it to the satellite's mode manager in [cubesat-obc](https://github.com/GiftoJeeson/cubesat-obc), so that its DETUMBLE mode runs this controller.
 - A larger random study and a standard magnetic field model.
 
@@ -133,7 +146,8 @@ To regenerate the golden vectors from the Python reference: `python sim/make_bdo
 
 | Folder | Contents |
 |--------|----------|
-| `core/` | Portable C: B-dot controller |
+| `core/` | Portable C: B-dot controller, link protocol, per-frame application logic |
+| `stm32/` | STM32CubeIDE project: FreeRTOS firmware for the STM32F407 and the Renode script |
 | `sim/` | Python simulator (orbit, field, rigid body, sensor, coil, controller), C wrapper, studies and demos |
 | `tests/` | Python and C unit tests, golden vectors |
 | `docs/` | Requirements, parameters, open questions, result images |
