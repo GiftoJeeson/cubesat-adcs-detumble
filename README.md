@@ -79,6 +79,7 @@ The firmware (`stm32/`) runs on an emulated STM32F407 in Renode. USART2 is bridg
 | Normal build, 1000 frames | 1000 of 1000 replies matched in sequence and dipole (within 1e-4 A m^2 of the Python reference), overruns 0, max jitter 0 ms |
 | Stress build (every 20th frame delayed by 150 ms), 200 frames | all replies matched, overruns 17, max jitter 50 ms |
 | Garbage bytes and a bad-CRC frame before every 50th frame | ignored, replies unaffected |
+| Closed-loop detumbling, firmware as the controller (`sim/compare_firmware_python.py`, seed 0, 600 simulated s, 6000 frames) | spin-rate history equal to the Python controller's (largest difference below 0.0001 deg/s), 0 overruns, 0 stalls |
 
 Jitter and overruns are measured in Renode's emulated time against the 1 ms FreeRTOS tick, so they show scheduling behaviour in the emulator, not on a real chip. The 0 ms in the normal run is expected with no competing load. The stress build exists to show that the counters respond. In one earlier 200-frame run the check failed at frame 1 after a round trip of about 1.2 s (wall clock). The likely cause is a link stall that let the 500 ms data-age limit expire, but this was not confirmed. The test now restarts its reference after such a stall and prints it.
 
@@ -134,11 +135,11 @@ To regenerate the golden vectors from the Python reference: `python sim/make_bdo
 - The 20 ms quiet window is an assumption, and it lowers the average torque by about 20 %.
 - The magnetometer model has random noise only: no bias, scale error, misalignment or calibration. The coil model is first order. There is no sun, eclipse, drag, residual magnetism or other disturbance torque.
 - The firmware has run only in the Renode emulator, never on a microcontroller. Jitter is measured in emulated time and says little about real hardware.
-- The firmware answers once per received sample and sends the dipole at the end of the frame. The 20 ms coil-off window (ADCS-02) is not part of the UART protocol and is not yet implemented in the firmware.
+- The 20 ms coil-off window (ADCS-02) is implemented in the plant loop, not in the firmware: the firmware has no coil output and the UART protocol has no coil-off message. The firmware–plant loop runs in lock-step (the plant waits for each reply), so it checks the control path and protocol, not real-time pacing. Only one case (seed 0, 600 s) has been run this way.
 
 ## Roadmap
 
-- Move the Python plant from lock-step to a timed, closed-loop run against the firmware, including the coil-off window (ADCS-02).
+- Run all eight cases for the full 90 minutes against the firmware, and move the plant from lock-step to a timed run.
 - Connect it to the satellite's mode manager in [cubesat-obc](https://github.com/GiftoJeeson/cubesat-obc), so that its DETUMBLE mode runs this controller.
 - A larger random study and a standard magnetic field model.
 
@@ -148,7 +149,7 @@ To regenerate the golden vectors from the Python reference: `python sim/make_bdo
 |--------|----------|
 | `core/` | Portable C: B-dot controller, link protocol, per-frame application logic |
 | `stm32/` | STM32CubeIDE project: FreeRTOS firmware for the STM32F407 and the Renode script |
-| `sim/` | Python simulator (orbit, field, rigid body, sensor, coil, controller), C wrapper, studies and demos |
+| `sim/` | Python simulator (orbit, field, rigid body, sensor, coil, controller), C wrapper, Renode test client, studies and demos |
 | `tests/` | Python and C unit tests, golden vectors |
 | `docs/` | Requirements, parameters, open questions, result images |
 | `scripts/` | Test script |

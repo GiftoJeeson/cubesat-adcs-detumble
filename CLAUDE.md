@@ -16,7 +16,7 @@ FreeRTOS firmware on STM32F407 in Renode (stm32/). Requirements: docs/requiremen
 - I do CubeIDE builds and Renode runs by hand. Tell me exactly what to click or type, one step at a time.
 
 ## Current state
-Step 8c done (verified in Renode): interrupt-driven UART, 100 ms vTaskDelayUntil control task, overrun/jitter counters. Next: timed closed loop with the plant, coil-off window (ADCS-02).
+Step 8c done (verified in Renode). Step 9 done: closed-loop detumble with firmware as controller, seed 0, 600 s. Next: all 8 seeds for 90 min against the firmware, timed plant.
 
 # Compact instructions
 Keep: requirement IDs, current step, failing test names, file paths changed. Drop: tool output logs.
